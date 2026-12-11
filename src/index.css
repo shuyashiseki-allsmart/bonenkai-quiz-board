@@ -25,6 +25,7 @@ button { cursor: pointer; }
 .mode-badge.demo { background: #fff4d6; color: #8a6817; }
 .mode-badge.online { background: #def7ed; color: #16785f; }
 .text-button { border: 0; background: transparent; color: #596579; font-weight: 700; }
+.error-banner { padding: 10px 24px; background: #fff0ef; border-bottom: 1px solid #f1cfce; color: #a63e3e; font-size: 13px; overflow-wrap: anywhere; }
 .player-shell { min-height: calc(100vh - 68px); display: grid; place-items: center; padding: 28px 16px; background: radial-gradient(circle at 50% 20%, #fff 0, #f5f7fb 55%, #eef2f7 100%); }
 .entry-card, .answer-card { width: min(440px, 100%); background: #fff; border: 1px solid #e7eaf1; border-radius: 20px; padding: 34px; box-shadow: 0 18px 50px rgba(40,52,78,.08); }
 .entry-card { text-align: center; }

@@ -16,7 +16,7 @@ export function AnswerGrid({
   revealed,
   onToggleHighlight,
 }: AnswerGridProps) {
-  const answeredCount = players.filter((player) => answers[`${questionNumber}_${player.id}`]).length
+  const answeredCount = players.filter((player) => answers[`q${questionNumber}_${player.id}`]).length
 
   return (
     <section className="board-section">
@@ -36,7 +36,7 @@ export function AnswerGrid({
             <AnswerCard
               key={player.id}
               player={player}
-              answer={answers[`${questionNumber}_${player.id}`]}
+              answer={answers[`q${questionNumber}_${player.id}`]}
               revealed={revealed}
               onToggleHighlight={() => onToggleHighlight(player.id)}
             />

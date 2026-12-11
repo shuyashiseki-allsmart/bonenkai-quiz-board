@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
+import { getApps } from 'firebase/app'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -10,6 +11,17 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
-export const firebaseEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
+const configuredValues = Object.values(firebaseConfig)
+const hasFirebaseConfig = configuredValues.some(Boolean)
+const hasCompleteFirebaseConfig = configuredValues.every(Boolean)
 
-export const db = firebaseEnabled ? getFirestore(initializeApp(firebaseConfig)) : null
+if (hasFirebaseConfig && !hasCompleteFirebaseConfig) {
+  throw new Error(
+    'Firebase configuration is incomplete. Set all VITE_FIREBASE_* values in .env.local, or remove them to use demo mode.',
+  )
+}
+
+export const firebaseEnabled = hasCompleteFirebaseConfig
+export const db = firebaseEnabled
+  ? getFirestore(getApps()[0] ?? initializeApp(firebaseConfig))
+  : null

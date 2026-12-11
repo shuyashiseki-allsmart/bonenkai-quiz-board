@@ -21,7 +21,7 @@ export function PlayerView({
 }: PlayerViewProps) {
   if (!player) return <EntryForm onRegister={onRegister} />
 
-  const answer = answers[`${quizState.questionNumber}_${player.id}`] as Answer | undefined
+  const answer = answers[`q${quizState.questionNumber}_${player.id}`] as Answer | undefined
   return (
     <AnswerForm
       player={player}

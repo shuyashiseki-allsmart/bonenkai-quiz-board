@@ -59,7 +59,13 @@ export function getDemoAnswers(): Record<string, Answer> {
   const value = localStorage.getItem(DEMO_ANSWERS_KEY)
   if (!value) return {}
   try {
-    return JSON.parse(value) as Record<string, Answer>
+    const stored = JSON.parse(value) as Record<string, Answer>
+    return Object.fromEntries(
+      Object.entries(stored).map(([key, answer]) => {
+        const legacyKey = key.match(/^(10|[1-9])_(.+)$/)
+        return [legacyKey ? `q${legacyKey[1]}_${legacyKey[2]}` : key, answer]
+      }),
+    )
   } catch {
     return {}
   }

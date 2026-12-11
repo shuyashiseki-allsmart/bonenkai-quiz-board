@@ -9,8 +9,10 @@ import { getStoredPlayer, storePlayer } from './utils/storage'
 function App() {
   const [isAdmin, setIsAdmin] = useState(window.location.pathname.startsWith('/admin'))
   const [player, setPlayer] = useState<Player | null>(() => getStoredPlayer())
+  const [actionError, setActionError] = useState<string | null>(null)
   const {
     quizState,
+    syncError,
     players,
     answers,
     updateQuizState,
@@ -34,31 +36,51 @@ function App() {
   const register = async (name: string) => {
     const current = getStoredPlayer()
     const next: Player = { id: current?.id ?? crypto.randomUUID(), name }
+    await registerPlayer(next)
     storePlayer(next)
     setPlayer(next)
-    await registerPlayer(next)
+  }
+
+  const runAction = async (action: () => Promise<void>) => {
+    setActionError(null)
+    try {
+      await action()
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : '操作に失敗しました。')
+    }
   }
 
   return (
     <div className="app">
       <Header isAdmin={isAdmin} onViewChange={changeView} />
+      {(syncError || actionError) && (
+        <div className="error-banner" role="alert">
+          {syncError || actionError}
+        </div>
+      )}
       {isAdmin ? (
         <HostView
           quizState={quizState}
           players={players}
           answers={answers}
-          onChange={updateQuizState}
-          onToggleHighlight={(playerId) => toggleHighlight(quizState.questionNumber, playerId)}
-          onReset={resetData}
+          onChange={(patch) => runAction(() => updateQuizState(patch))}
+          onToggleHighlight={(playerId) =>
+            runAction(() => toggleHighlight(quizState.questionNumber, playerId))
+          }
+          onReset={() => runAction(resetData)}
         />
       ) : (
         <PlayerView
           player={player}
           quizState={quizState}
           answers={answers}
-          onRegister={register}
+          onRegister={(name) => {
+            void runAction(() => register(name))
+          }}
           onSubmit={(text) => {
-            if (player) void submitAnswer(quizState.questionNumber, player, text)
+            if (player) {
+              void runAction(() => submitAnswer(quizState.questionNumber, player, text))
+            }
           }}
           onLeave={() => {
             localStorage.removeItem('bonenkai-player')
