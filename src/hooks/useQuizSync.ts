@@ -36,6 +36,8 @@ export function useQuizSync(isHost: boolean, playerId?: string) {
   )
 
   useEffect(() => {
+    setSyncError(null)
+
     if (!firebaseEnabled || !db) {
       const refresh = () => {
         setQuizState(getDemoState())

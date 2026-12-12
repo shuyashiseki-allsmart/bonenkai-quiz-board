@@ -43,7 +43,10 @@ function App() {
     submitAnswer,
     toggleHighlight,
     resetData,
-  } = useQuizSync(isHost, activePlayer?.id)
+  } = useQuizSync(
+    isHost,
+    authUser?.isAnonymous ? activePlayer?.id : undefined,
+  )
 
   useEffect(() => {
     const syncRoute = () => setIsAdmin(window.location.pathname.startsWith('/admin'))
