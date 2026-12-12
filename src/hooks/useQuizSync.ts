@@ -140,19 +140,25 @@ export function useQuizSync(isHost: boolean, playerId?: string) {
   }, [])
 
   const submitAnswer = async (questionNumber: number, player: Player, text: string) => {
+    const key = `q${questionNumber}_${player.id}`
+    const previousAnswer = answers[key]
+    const isUpdate = Boolean(previousAnswer)
+    const updateCount = isUpdate ? (previousAnswer.updateCount ?? 0) + 1 : 0
     const answer: Answer = {
       playerId: player.id,
       text,
       isHighlighted: false,
       updatedAt: new Date().toISOString(),
+      updateCount,
     }
     if (firebaseEnabled && db) {
-      await setDoc(doc(db, 'answers', `q${questionNumber}_${player.id}`), answer)
+      await setDoc(doc(db, 'answers', key), answer)
       storePlayerAnswer(questionNumber, answer)
     } else {
-      const next = { ...getDemoAnswers(), [`q${questionNumber}_${player.id}`]: answer }
+      const next = { ...getDemoAnswers(), [key]: answer }
       setDemoAnswers(next)
     }
+    return { isUpdate, updateCount }
   }
 
   const toggleHighlight = async (questionNumber: number, playerId: string) => {

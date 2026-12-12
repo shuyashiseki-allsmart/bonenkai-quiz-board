@@ -14,6 +14,12 @@ export type Answer = {
   text: string
   isHighlighted: boolean
   updatedAt: string
+  updateCount?: number
+}
+
+export type AnswerSubmissionResult = {
+  isUpdate: boolean
+  updateCount: number
 }
 
 export type AnswersMap = Record<string, Answer>

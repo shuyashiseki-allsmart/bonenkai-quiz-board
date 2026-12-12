@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
-import type { Answer, Player, QuizState } from '../../types/quiz'
+import type {
+  Answer,
+  AnswerSubmissionResult,
+  Player,
+  QuizState,
+} from '../../types/quiz'
 
 type AnswerFormProps = {
   player: Player
   quizState: QuizState
   answer?: Answer
-  onSubmit: (text: string) => void
+  onSubmit: (text: string) => Promise<AnswerSubmissionResult | undefined>
   onLeave: () => void
 }
 
@@ -17,10 +22,35 @@ export function AnswerForm({
   onLeave,
 }: AnswerFormProps) {
   const [text, setText] = useState(answer?.text ?? '')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [feedback, setFeedback] = useState<{
+    questionNumber: number
+    message: string
+  } | null>(null)
 
   useEffect(() => {
     setText(answer?.text ?? '')
   }, [answer?.text, quizState.questionNumber])
+
+  const submit = async () => {
+    if (!text.trim() || isSubmitting) return
+
+    setIsSubmitting(true)
+    setFeedback(null)
+    try {
+      const result = await onSubmit(text.trim())
+      if (!result) return
+
+      setFeedback({
+        questionNumber: quizState.questionNumber,
+        message: result.isUpdate
+          ? `回答を更新しました！（${result.updateCount}回目）`
+          : '回答を送信しました！',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <main className="player-shell">
@@ -60,11 +90,21 @@ export function AnswerForm({
             <button
               className="primary-button"
               type="button"
-              disabled={!text.trim()}
-              onClick={() => onSubmit(text.trim())}
+              disabled={!text.trim() || isSubmitting}
+              aria-busy={isSubmitting}
+              onClick={() => void submit()}
             >
-              {answer ? '回答を更新する' : '回答を送信する'}
+              {isSubmitting
+                ? '送信中…'
+                : answer
+                  ? '回答を更新する'
+                  : '回答を送信する'}
             </button>
+            {feedback?.questionNumber === quizState.questionNumber && (
+              <p className="submit-feedback" role="status">
+                {feedback.message}
+              </p>
+            )}
           </>
         ) : (
           <div className="closed-panel">

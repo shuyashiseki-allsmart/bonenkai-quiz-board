@@ -45,10 +45,10 @@ export function AdminLogin({
         ) : user && !hostEmails.includes(user.email?.toLowerCase() ?? '') ? (
           <>
             <p className="login-notice" role="alert">
-              このアカウントには司会者権限がありません。
+              このアカウントには司会者権限がありません。ログアウト後、司会者権限が付与されているメールアドレス・パスワードを入力してください。
             </p>
             <button type="button" className="primary-button" onClick={onSignOut}>
-              ログアウトして別のアカウントを使う
+              ログアウトして別のアカウントでログイン
             </button>
           </>
         ) : user && !user.emailVerified ? (

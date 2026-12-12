@@ -88,13 +88,16 @@ service cloud.firestore {
             'playerId',
             'text',
             'isHighlighted',
-            'updatedAt'
+            'updatedAt',
+            'updateCount'
           ])
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1
           && request.resource.data.text.size() <= 100
           && request.resource.data.isHighlighted == false
           && request.resource.data.updatedAt is string
+          && request.resource.data.updateCount is int
+          && request.resource.data.updateCount >= 0
         );
       allow delete: if isHost();
     }

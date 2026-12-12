@@ -21,7 +21,7 @@ export function EntryForm({ onRegister }: EntryFormProps) {
             id="nickname"
             value={name}
             maxLength={15}
-            placeholder="例：しせき"
+            placeholder="例：紫関"
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && trimmed) onRegister(trimmed)

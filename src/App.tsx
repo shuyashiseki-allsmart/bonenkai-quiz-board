@@ -115,12 +115,13 @@ function App() {
     setPlayer(next)
   }
 
-  const runAction = async (action: () => Promise<void>) => {
+  const runAction = async <T,>(action: () => Promise<T>): Promise<T | undefined> => {
     setActionError(null)
     try {
-      await action()
+      return await action()
     } catch (error) {
       setActionError(getErrorMessage(error))
+      return undefined
     }
   }
 
@@ -149,6 +150,8 @@ function App() {
       setAuthUser(auth.currentUser)
     })
 
+  const globalError = syncError || (isAdmin && !isHost ? null : actionError)
+
   return (
     <div className="app">
       <Header
@@ -156,9 +159,9 @@ function App() {
         onViewChange={changeView}
         onSignOut={firebaseEnabled && isAdmin && isHost ? () => void signOutHost() : undefined}
       />
-      {(syncError || actionError) && (
+      {globalError && (
         <div className="error-banner" role="alert">
-          {syncError || actionError}
+          {globalError}
         </div>
       )}
       {isAdmin ? (
@@ -197,11 +200,11 @@ function App() {
           onRegister={(name) => {
             void runAction(() => register(name))
           }}
-          onSubmit={(text) => {
-            if (activePlayer) {
-              void runAction(() => submitAnswer(quizState.questionNumber, activePlayer, text))
-            }
-          }}
+          onSubmit={(text) =>
+            activePlayer
+              ? runAction(() => submitAnswer(quizState.questionNumber, activePlayer, text))
+              : Promise.resolve(undefined)
+          }
           onLeave={() => {
             localStorage.removeItem('bonenkai-player')
             setPlayer(null)
@@ -213,6 +216,36 @@ function App() {
 }
 
 function getErrorMessage(error: unknown) {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : undefined
+
+  if (typeof code === 'string') {
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+        return 'メールアドレスまたはパスワードが正しくありません。司会者権限のあるアカウントをご確認ください。'
+      case 'auth/too-many-requests':
+        return 'ログイン試行が多すぎます。しばらく待ってから再度お試しください。'
+      case 'auth/user-disabled':
+        return 'このアカウントは無効になっています。Firebase Authenticationの設定を確認してください。'
+      case 'auth/network-request-failed':
+        return 'ネットワークに接続できません。通信状態を確認して再度お試しください。'
+      case 'auth/operation-not-allowed':
+        return 'メールアドレスとパスワードでのログインがFirebaseで有効になっていません。'
+    }
+
+    if (code.startsWith('auth/')) {
+      return 'Firebase Authenticationでエラーが発生しました。設定を確認してください。'
+    }
+    if (code === 'permission-denied' || code === 'firestore/permission-denied') {
+      return 'Firestoreのアクセス権限がありません。司会者アカウントとFirestoreルールを確認してください。'
+    }
+  }
+
   return error instanceof Error ? error.message : '操作に失敗しました。'
 }
 
