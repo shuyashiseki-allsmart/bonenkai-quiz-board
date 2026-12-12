@@ -71,6 +71,14 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!firebaseEnabled || !auth || !isAdmin || !authUser?.isAnonymous) return
+
+    void signOut(auth).catch((error: unknown) => {
+      setActionError(getErrorMessage(error))
+    })
+  }, [authUser?.isAnonymous, authUser?.uid, isAdmin])
+
+  useEffect(() => {
     if (!firebaseEnabled || !auth || isAdmin || !authReady || authUser) return
     void signInAnonymously(auth).catch((error: unknown) => {
       setActionError(getErrorMessage(error))
