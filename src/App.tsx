@@ -13,7 +13,7 @@ import { HostView } from './components/host/HostView'
 import { Header } from './components/Header'
 import { PlayerView } from './components/player/PlayerView'
 import { useQuizSync } from './hooks/useQuizSync'
-import { auth, firebaseEnabled, hostEmail } from './lib/firebase'
+import { auth, firebaseEnabled, hostEmails } from './lib/firebase'
 import type { Player } from './types/quiz'
 import { getStoredPlayer, storePlayer } from './utils/storage'
 
@@ -27,7 +27,7 @@ function App() {
     !firebaseEnabled ||
     Boolean(
       authUser?.emailVerified &&
-        authUser.email?.toLowerCase() === hostEmail,
+        hostEmails.includes(authUser.email?.toLowerCase() ?? ''),
     )
   const activePlayer =
     firebaseEnabled && authUser?.isAnonymous && player
@@ -165,7 +165,7 @@ function App() {
         firebaseEnabled && !isHost ? (
           <AdminLogin
             user={authUser}
-            hostEmail={hostEmail}
+            hostEmails={hostEmails}
             loading={!authReady}
             error={actionError}
             onSignIn={(email, password) => void signInHost(email, password)}

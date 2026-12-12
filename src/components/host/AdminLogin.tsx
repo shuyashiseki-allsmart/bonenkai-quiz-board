@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth'
 
 type AdminLoginProps = {
   user: User | null
-  hostEmail: string
+  hostEmails: string[]
   loading: boolean
   error?: string | null
   onSignIn: (email: string, password: string) => void
@@ -14,7 +14,7 @@ type AdminLoginProps = {
 
 export function AdminLogin({
   user,
-  hostEmail,
+  hostEmails,
   loading,
   error,
   onSignIn,
@@ -22,7 +22,7 @@ export function AdminLogin({
   onResendVerification,
   onRefreshVerification,
 }: AdminLoginProps) {
-  const [email, setEmail] = useState(hostEmail)
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -38,11 +38,11 @@ export function AdminLogin({
         <h1>司会者ログイン</h1>
         {loading ? (
           <p className="entry-lead">ログイン状態を確認しています…</p>
-        ) : !hostEmail ? (
+        ) : hostEmails.length === 0 ? (
           <p className="login-notice" role="alert">
-            VITE_HOST_EMAIL が設定されていません。アプリの環境設定を確認してください。
+            VITE_HOST_EMAILS が設定されていません。アプリの環境設定を確認してください。
           </p>
-        ) : user && user.email?.toLowerCase() !== hostEmail ? (
+        ) : user && !hostEmails.includes(user.email?.toLowerCase() ?? '') ? (
           <>
             <p className="login-notice" role="alert">
               このアカウントには司会者権限がありません。
@@ -69,12 +69,12 @@ export function AdminLogin({
         ) : user ? (
           <p className="entry-lead">司会者としてログインしています。</p>
         ) : (
-          <form className="admin-login-form" onSubmit={handleSubmit}>
+          <form className="admin-login-form" autoComplete="off" onSubmit={handleSubmit}>
             <label htmlFor="host-email">メールアドレス</label>
             <input
               id="host-email"
               type="email"
-              autoComplete="username"
+              autoComplete="off"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required

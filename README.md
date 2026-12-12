@@ -20,13 +20,13 @@ Firebaseの環境変数が未設定の場合は、ブラウザの`localStorage`�
 2. Authenticationで **メール/パスワード** と **匿名** のプロバイダを有効にします。
 3. Authenticationのユーザー一覧から司会者アカウントを作成します。アプリにサインアップ機能はありません。初回ログイン後、確認メールを使ってメールアドレスを確認してください。
 4. プロジェクトのWebアプリ設定から接続情報を取得します。
-5. `.env.example`を`.env.local`にコピーし、各`VITE_FIREBASE_*`と`VITE_HOST_EMAIL`（司会者アカウントのメールアドレス）を設定します。`.env.local`はGit管理対象外です。
-6. [firestore.rules](./firestore.rules) 内の司会者メールアドレスを設定します。Firestoreルールはクライアント環境変数で置き換えられないため、この編集が必要です。
+5. `.env.example`を`.env.local`にコピーし、各`VITE_FIREBASE_*`と`VITE_HOST_EMAILS`（司会者アカウントのメールアドレス。複数の場合はカンマ区切り）を設定します。`.env.local`はGit管理対象外です。
+6. [firestore.rules](./firestore.rules) 内の司会者メールアドレス一覧を設定します。Firestoreルールはクライアント環境変数で置き換えられないため、この編集が必要です。
 7. 開発サーバーを再起動します。
 
 初回に司会者が開くと`state/current`を初期状態で作成します。進行状態は`state/current`、参加者は`players/{playerId}`、回答は`answers/q{questionNumber}_{playerId}`に保存されます。参加者は匿名認証で自分の参加者情報と回答のみを作成・更新でき、受付中以外は回答を送れません。回答本文は公開後まで参加者には読み取れません。
 
-**注意:** `firestore.rules` の司会者メールアドレスと`VITE_HOST_EMAIL`を一致させてください。Firebase Web APIキーは秘密情報ではありません。アクセス制御はFirestoreルールで行います。
+**注意:** `firestore.rules` の司会者メールアドレス一覧と`VITE_HOST_EMAILS`を一致させてください。司会者はメール確認済みである必要があります。Firebase Web APIキーは秘密情報ではありません。アクセス制御はFirestoreルールで行います。
 
 ## Firebase Hosting
 

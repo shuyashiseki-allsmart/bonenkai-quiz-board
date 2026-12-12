@@ -27,4 +27,9 @@ export const app = firebaseEnabled
   : null
 export const auth = app ? getAuth(app) : null
 export const db = app ? getFirestore(app) : null
-export const hostEmail = import.meta.env.VITE_HOST_EMAIL?.trim().toLowerCase() ?? ''
+const configuredHostEmails: string =
+  import.meta.env.VITE_HOST_EMAILS ?? import.meta.env.VITE_HOST_EMAIL ?? ''
+export const hostEmails = configuredHostEmails
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean)

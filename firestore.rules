@@ -9,7 +9,10 @@ service cloud.firestore {
     function isHost() {
       return signedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'shuya.shiseki.allsmart@gmail.com';
+        && request.auth.token.email in [
+          'shuya.shiseki.allsmart@gmail.com',
+          'uzimatumahuyu@gmail.com'
+        ];
     }
 
     function isParticipant() {
@@ -69,7 +72,11 @@ service cloud.firestore {
     match /answers/{answerId} {
       allow read: if isHost()
         || isRevealed()
-        || (isParticipant() && resource.data.playerId == request.auth.uid);
+        || (
+          isParticipant()
+          && isOwnAnswerId(answerId)
+          && (resource == null || resource.data.playerId == request.auth.uid)
+        );
       allow create, update: if isHost()
         || (
           isParticipant()
