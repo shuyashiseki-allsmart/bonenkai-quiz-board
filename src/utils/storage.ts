@@ -25,6 +25,17 @@ export function storePlayer(player: Player) {
   localStorage.setItem(PLAYER_KEY, JSON.stringify(player))
 }
 
+export function getStoredPlayerAnswer(playerId: string, questionNumber: number) {
+  return getDemoAnswers()[`q${questionNumber}_${playerId}`]
+}
+
+export function storePlayerAnswer(questionNumber: number, answer: Answer) {
+  setDemoAnswers({
+    ...getDemoAnswers(),
+    [`q${questionNumber}_${answer.playerId}`]: answer,
+  })
+}
+
 export function getDemoState(): QuizState {
   const value = localStorage.getItem(DEMO_STATE_KEY)
   if (!value) return defaultQuizState

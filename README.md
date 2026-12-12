@@ -17,13 +17,16 @@ Firebaseの環境変数が未設定の場合は、ブラウザの`localStorage`�
 ## Firebase設定
 
 1. Firebaseプロジェクトを作成し、Firestoreを有効化します。
-2. プロジェクトのWebアプリ設定から接続情報を取得します。
-3. `.env.example`を`.env.local`にコピーし、各`VITE_FIREBASE_*`を設定します。`.env.local`はGit管理対象外です。
-4. 開発サーバーを再起動します。
+2. Authenticationで **メール/パスワード** と **匿名** のプロバイダを有効にします。
+3. Authenticationのユーザー一覧から司会者アカウントを作成します。アプリにサインアップ機能はありません。初回ログイン後、確認メールを使ってメールアドレスを確認してください。
+4. プロジェクトのWebアプリ設定から接続情報を取得します。
+5. `.env.example`を`.env.local`にコピーし、各`VITE_FIREBASE_*`と`VITE_HOST_EMAIL`（司会者アカウントのメールアドレス）を設定します。`.env.local`はGit管理対象外です。
+6. [firestore.rules](./firestore.rules) 内の司会者メールアドレスを設定します。Firestoreルールはクライアント環境変数で置き換えられないため、この編集が必要です。
+7. 開発サーバーを再起動します。
 
-初回アクセス時に`state/current`が存在しなければ、初期状態を自動作成します。進行状態は`state/current`、参加者は`players/{playerId}`、回答は`answers/q{questionNumber}_{playerId}`に保存されます。
+初回に司会者が開くと`state/current`を初期状態で作成します。進行状態は`state/current`、参加者は`players/{playerId}`、回答は`answers/q{questionNumber}_{playerId}`に保存されます。参加者は匿名認証で自分の参加者情報と回答のみを作成・更新でき、受付中以外は回答を送れません。回答本文は公開後まで参加者には読み取れません。
 
-**注意:** APIキーはFirebase Web設定値であり秘密情報ではありません。Firestoreのアクセス制御が必要です。このアプリはログインなしで動作するため、Firestoreのテストモードや全員書き込み可能なルールでは参加者も司会者操作・全データ削除を実行できます。イベントでそのリスクを許容する場合に限って利用し、イベント終了後はルールを`allow read, write: if false;`に変更するか、Firebaseプロジェクトを停止・削除してください。安全に本番公開するには、司会者認証と認証済みユーザーのみ状態変更・リセット可能なFirestoreルールが別途必要です。
+**注意:** `firestore.rules` の司会者メールアドレスと`VITE_HOST_EMAIL`を一致させてください。Firebase Web APIキーは秘密情報ではありません。アクセス制御はFirestoreルールで行います。
 
 ## Firebase Hosting
 
@@ -33,10 +36,10 @@ Firebaseの環境変数が未設定の場合は、ブラウザの`localStorage`�
 npm run build
 firebase login
 firebase use --add
-firebase deploy --only hosting
+firebase deploy --only firestore:rules,hosting
 ```
 
-`.env.local`はビルド時にViteへ取り込まれます。Hostingへdeployする前に、公開先のFirebaseプロジェクトとFirestoreルールを確認してください。
+`.env.local`はビルド時にViteへ取り込まれます。Hostingへdeployする前に、公開先のFirebaseプロジェクト、司会者メールアドレス、およびFirestoreルールを確認してください。
 
 ## データ初期化
 

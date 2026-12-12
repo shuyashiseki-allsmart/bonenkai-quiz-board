@@ -1,6 +1,6 @@
-import { initializeApp } from 'firebase/app'
+import { getApps, initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
-import { getApps } from 'firebase/app'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -22,6 +22,9 @@ if (hasFirebaseConfig && !hasCompleteFirebaseConfig) {
 }
 
 export const firebaseEnabled = hasCompleteFirebaseConfig
-export const db = firebaseEnabled
-  ? getFirestore(getApps()[0] ?? initializeApp(firebaseConfig))
+export const app = firebaseEnabled
+  ? getApps()[0] ?? initializeApp(firebaseConfig)
   : null
+export const auth = app ? getAuth(app) : null
+export const db = app ? getFirestore(app) : null
+export const hostEmail = import.meta.env.VITE_HOST_EMAIL?.trim().toLowerCase() ?? ''

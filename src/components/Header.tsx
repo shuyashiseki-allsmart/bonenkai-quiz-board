@@ -3,9 +3,10 @@ import { firebaseEnabled } from '../lib/firebase'
 type HeaderProps = {
   isAdmin: boolean
   onViewChange: (isAdmin: boolean) => void
+  onSignOut?: () => void
 }
 
-export function Header({ isAdmin, onViewChange }: HeaderProps) {
+export function Header({ isAdmin, onViewChange, onSignOut }: HeaderProps) {
   return (
     <header className="app-header">
       <button className="brand" type="button" onClick={() => onViewChange(false)}>
@@ -26,6 +27,11 @@ export function Header({ isAdmin, onViewChange }: HeaderProps) {
         >
           {isAdmin ? '参加者画面へ' : '司会者画面へ'}
         </button>
+        {isAdmin && onSignOut && (
+          <button type="button" className="text-button" onClick={onSignOut}>
+            ログアウト
+          </button>
+        )}
       </div>
     </header>
   )

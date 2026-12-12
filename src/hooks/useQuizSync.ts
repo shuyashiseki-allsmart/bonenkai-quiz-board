@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   collection,
   doc,
@@ -15,13 +15,15 @@ import {
   getDemoAnswers,
   getDemoPlayers,
   getDemoState,
+  getStoredPlayerAnswer,
   setDemoAnswers,
   setDemoPlayers,
   setDemoState,
   resetDemoData,
+  storePlayerAnswer,
 } from '../utils/storage'
 
-export function useQuizSync() {
+export function useQuizSync(isHost: boolean, playerId?: string) {
   const [syncError, setSyncError] = useState<string | null>(null)
   const [quizState, setQuizState] = useState<QuizState>(
     firebaseEnabled ? defaultQuizState : getDemoState(),
@@ -37,8 +39,16 @@ export function useQuizSync() {
     if (!firebaseEnabled || !db) {
       const refresh = () => {
         setQuizState(getDemoState())
-        setPlayers(getDemoPlayers())
-        setAnswers(getDemoAnswers())
+        setPlayers(isHost ? getDemoPlayers() : [])
+        if (isHost || getDemoState().isRevealed) {
+          setAnswers(getDemoAnswers())
+        } else if (playerId) {
+          setAnswers({})
+          const ownAnswer = getStoredPlayerAnswer(playerId, getDemoState().questionNumber)
+          if (ownAnswer) {
+            setAnswers({ [`q${getDemoState().questionNumber}_${playerId}`]: ownAnswer })
+          }
+        }
       }
       window.addEventListener('bonenkai-demo-change', refresh)
       window.addEventListener('storage', refresh)
@@ -58,39 +68,56 @@ export function useQuizSync() {
           setQuizState(snapshot.data() as QuizState)
         } else {
           setQuizState(defaultQuizState)
-          void setDoc(doc(firestore, 'state', 'current'), defaultQuizState).catch((error: unknown) => {
-            setSyncError(getErrorMessage(error))
-          })
+          if (isHost) {
+            void setDoc(doc(firestore, 'state', 'current'), defaultQuizState).catch(
+              (error: unknown) => setSyncError(getErrorMessage(error)),
+            )
+          }
         }
       },
       (error) => setSyncError(getErrorMessage(error)),
     )
 
-    const unsubPlayers = onSnapshot(
-      collection(firestore, 'players'),
-      (snapshot) => setPlayers(snapshot.docs.map((item) => item.data() as Player)),
-      (error) => setSyncError(getErrorMessage(error)),
-    )
+    let unsubPlayers = () => {}
+    if (isHost) {
+      unsubPlayers = onSnapshot(
+        collection(firestore, 'players'),
+        (snapshot) => setPlayers(snapshot.docs.map((item) => item.data() as Player)),
+        (error) => setSyncError(getErrorMessage(error)),
+      )
+    }
 
-    const unsubAnswers = onSnapshot(
-      collection(firestore, 'answers'),
-      (snapshot) => {
-        const next: AnswersMap = {}
-        snapshot.docs.forEach((item) => {
-          const data = item.data() as DocumentData
-          next[item.id] = data as Answer
-        })
-        setAnswers(next)
-      },
-      (error) => setSyncError(getErrorMessage(error)),
-    )
+    let unsubAnswers = () => {}
+    if (isHost || quizState.isRevealed) {
+      unsubAnswers = onSnapshot(
+        collection(firestore, 'answers'),
+        (snapshot) => {
+          const next: AnswersMap = {}
+          snapshot.docs.forEach((item) => {
+            const data = item.data() as DocumentData
+            next[item.id] = data as Answer
+          })
+          setAnswers(next)
+        },
+        (error) => setSyncError(getErrorMessage(error)),
+      )
+    } else if (playerId) {
+      const answerId = `q${quizState.questionNumber}_${playerId}`
+      unsubAnswers = onSnapshot(
+        doc(firestore, 'answers', answerId),
+        (snapshot) => {
+          setAnswers(snapshot.exists() ? { [answerId]: snapshot.data() as Answer } : {})
+        },
+        (error) => setSyncError(getErrorMessage(error)),
+      )
+    }
 
     return () => {
       unsubState()
       unsubPlayers()
       unsubAnswers()
     }
-  }, [])
+  }, [isHost, playerId, quizState.isRevealed, quizState.questionNumber])
 
   const updateQuizState = async (patch: Partial<QuizState>) => {
     const next = { ...quizState, ...patch }
@@ -101,14 +128,14 @@ export function useQuizSync() {
     }
   }
 
-  const registerPlayer = async (player: Player) => {
+  const registerPlayer = useCallback(async (player: Player) => {
     if (firebaseEnabled && db) {
       await setDoc(doc(db, 'players', player.id), player)
     } else {
       const next = [...getDemoPlayers().filter((item) => item.id !== player.id), player]
       setDemoPlayers(next)
     }
-  }
+  }, [])
 
   const submitAnswer = async (questionNumber: number, player: Player, text: string) => {
     const answer: Answer = {
@@ -119,6 +146,7 @@ export function useQuizSync() {
     }
     if (firebaseEnabled && db) {
       await setDoc(doc(db, 'answers', `q${questionNumber}_${player.id}`), answer)
+      storePlayerAnswer(questionNumber, answer)
     } else {
       const next = { ...getDemoAnswers(), [`q${questionNumber}_${player.id}`]: answer }
       setDemoAnswers(next)
